@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>対話 — Dialogue</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #2a2620;
+    --muted: #8a8278;
+    --accent: #6b4423;
+    --line: #d8d2c4;
+    --user-bg: #e8e2d3;
+    --ai-bg: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Shippori Mincho', 'Cormorant Garamond', serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    background-image:
+      radial-gradient(ellipse at top, rgba(107, 68, 35, 0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at bottom, rgba(42, 38, 32, 0.03) 0%, transparent 60%);
+  }
+
+  header {
+    padding: 18px 20px 12px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(244, 241, 234, 0.8);
+    backdrop-filter: blur(8px);
+  }
+
+  .title {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 22px;
+    letter-spacing: 0.5px;
+    color: var(--ink);
+  }
+
+  .title-jp {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-weight: 500;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .icon-btn {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .icon-btn:active { background: var(--ink); color: var(--bg); }
+
+  #setup {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 30px;
+    gap: 20px;
+  }
+
+  #setup h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 400;
+    font-style: italic;
+    font-size: 26px;
+    text-align: center;
+    color: var(--ink);
+  }
+
+  #setup p {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .field input {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 2px;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    outline: none;
+  }
+  .field input:focus { border-color: var(--accent); }
+
+  .primary-btn {
+    padding: 14px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 2px;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 17px;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+  .primary-btn:active { background: var(--accent); }
+
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px 16px;
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .msg {
+    max-width: 88%;
+    padding: 14px 16px;
+    line-height: 1.75;
+    font-size: 15px;
+    border-radius: 2px;
+    animation: fadeIn 0.4s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.user {
+    align-self: flex-end;
+    background: var(--user-bg);
+    color: var(--ink);
+  }
+
+  .msg.ai {
+    align-self: flex-start;
+    background: var(--ai-bg);
+    border: 1px solid var(--line);
+  }
+
+  .msg .label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+  }
+
+  .msg.thinking {
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .msg.thinking::after {
+    content: '...';
+    animation: dots 1.5s infinite;
+  }
+  @keyframes dots {
+    0%, 20% { content: '.'; }
+    40% { content: '..'; }
+    60%, 100% { content: '...'; }
+  }
+
+  .controls {
+    padding: 16px;
+    border-top: 1px solid var(--line);
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    background: rgba(244, 241, 234, 0.95);
+    backdrop-filter: blur(8px);
+  }
+
+  .controls.active { display: flex; }
+
+  .status {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    min-height: 16px;
+    font-style: italic;
+    font-family: 'Cormorant Garamond', serif;
+  }
+
+  .mic-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mic-btn {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 1px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 28px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+    position: relative;
+  }
+
+  .mic-btn.listening {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+
+  .mic-btn.listening::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+
+  .secondary-btn {
+    padding: 10px 16px;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-radius: 2px;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+  .secondary-btn:active { background: var(--ink); color: var(--bg); }
+
+  .text-input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .text-input-row input {
+    flex: 1;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 2px;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+  }
+
+  .send-btn {
+    padding: 10px 16px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 2px;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  /* Modal */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(42, 38, 32, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal.active { display: flex; }
+  .modal-content {
+    background: var(--bg);
+    padding: 24px;
+    border-radius: 2px;
+    max-width: 400px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal-content h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 22px;
+  }
+  .modal-content p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-thumb { background: var(--line); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="title">Dialogue</div>
+    <div class="title-jp">対  話</div>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" id="downloadBtn" title="ログを保存" style="display:none;">↓</button>
+    <button class="icon-btn" id="settingsBtn" title="設定">⚙</button>
+  </div>
+</header>
+
+<!-- Setup screen -->
+<div id="setup">
+  <div>
+    <h2>哲学対話へようこそ</h2>
+    <p>声で問い、声で応える。<br>あなたの思索のひととき。</p>
+  </div>
+
+  <div class="field">
+    <label>あなたの名前</label>
+    <input type="text" id="userName" placeholder="例: 太郎" value="">
+  </div>
+
+  <div class="field">
+    <label>Claude API キー</label>
+    <input type="password" id="apiKey" placeholder="sk-ant-..." value="">
+    <p style="font-size:11px;color:var(--muted);margin-top:4px;">
+      console.anthropic.com で取得できます。<br>
+      キーはこの端末にのみ保存されます。
+    </p>
+  </div>
+
+  <button class="primary-btn" id="startBtn">対話を始める</button>
+</div>
+
+<!-- Chat -->
+<div id="chat"></div>
+
+<!-- Controls -->
+<div class="controls" id="controls">
+  <div class="status" id="status">マイクをタップして話しかけてください</div>
+  <div class="mic-row">
+    <button class="secondary-btn" id="stopSpeakBtn" style="visibility:hidden;">読み上げ停止</button>
+    <button class="mic-btn" id="micBtn">🎙</button>
+    <button class="secondary-btn" id="keyboardBtn">⌨</button>
+  </div>
+  <div class="text-input-row" id="textInputRow" style="display:none;">
+    <input type="text" id="textInput" placeholder="文字で入力...">
+    <button class="send-btn" id="sendBtn">送信</button>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal" id="settingsModal">
+  <div class="modal-content">
+    <h3>設定</h3>
+    <div class="field">
+      <label>あなたの名前</label>
+      <input type="text" id="settingsName">
+    </div>
+    <div class="field">
+      <label>API キー</label>
+      <input type="password" id="settingsApiKey">
+    </div>
+    <div class="field">
+      <label>読み上げ速度: <span id="rateValue">1.0</span></label>
+      <input type="range" id="speechRate" min="0.5" max="1.5" step="0.1" value="1.0">
+    </div>
+    <div class="modal-actions">
+      <button class="secondary-btn" id="clearLogBtn">ログ削除</button>
+      <button class="secondary-btn" id="closeSettings">閉じる</button>
+      <button class="primary-btn" id="saveSettings" style="padding:10px 16px;font-size:14px;">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ 状態管理 ============
+const state = {
+  userName: localStorage.getItem('userName') || '',
+  apiKey: localStorage.getItem('apiKey') || '',
+  speechRate: parseFloat(localStorage.getItem('speechRate') || '1.0'),
+  conversation: [],  // {role, content, timestamp}
+  isListening: false,
+  isSpeaking: false,
+};
+
+// ============ DOM ============
+const $ = id => document.getElementById(id);
+const setup = $('setup');
+const chat = $('chat');
+const controls = $('controls');
+const status = $('status');
+const micBtn = $('micBtn');
+
+// ============ 初期化 ============
+function init() {
+  $('userName').value = state.userName;
+  $('apiKey').value = state.apiKey;
+  $('settingsName').value = state.userName;
+  $('settingsApiKey').value = state.apiKey;
+  $('speechRate').value = state.speechRate;
+  $('rateValue').textContent = state.speechRate.toFixed(1);
+}
+init();
+
+// ============ 開始 ============
+$('startBtn').addEventListener('click', () => {
+  const name = $('userName').value.trim();
+  const key = $('apiKey').value.trim();
+  if (!name || !key) {
+    alert('お名前とAPIキーを入力してください');
+    return;
+  }
+  state.userName = name;
+  state.apiKey = key;
+  localStorage.setItem('userName', name);
+  localStorage.setItem('apiKey', key);
+  startChat();
+});
+
+function startChat() {
+  setup.style.display = 'none';
+  chat.style.display = 'flex';
+  controls.classList.add('active');
+  $('downloadBtn').style.display = 'flex';
+  
+  // 最初のメッセージ
+  const greeting = `${state.userName}さん、ようこそ。今日はどんなことを考えていますか?どんな問いでも、共に思索しましょう。`;
+  addMessage('assistant', greeting);
+  speak(greeting);
+}
+
+// ============ メッセージ表示 ============
+function addMessage(role, text) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + (role === 'user' ? 'user' : 'ai');
+  
+  const label = document.createElement('div');
+  label.className = 'label';
+  label.textContent = role === 'user' ? state.userName : 'Dialogue';
+  div.appendChild(label);
+  
+  const body = document.createElement('div');
+  body.textContent = text;
+  div.appendChild(body);
+  
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  
+  state.conversation.push({
+    role,
+    content: text,
+    timestamp: new Date().toISOString()
+  });
+  saveLog();
+}
+
+function addThinking() {
+  const div = document.createElement('div');
+  div.className = 'msg ai thinking';
+  div.id = 'thinking';
+  div.textContent = '思索中';
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function removeThinking() {
+  const t = $('thinking');
+  if (t) t.remove();
+}
+
+// ============ 音声認識 ============
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+
+if (SR) {
+  recognition = new SR();
+  recognition.lang = 'ja-JP';
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onresult = (e) => {
+    const text = e.results[0][0].transcript;
+    handleUserInput(text);
+  };
+
+  recognition.onerror = (e) => {
+    status.textContent = '認識エラー: ' + e.error;
+    stopListening();
+  };
+
+  recognition.onend = () => {
+    if (state.isListening) stopListening();
+  };
+} else {
+  status.textContent = 'このブラウザは音声認識に未対応です';
+}
+
+function startListening() {
+  if (!recognition) return;
+  if (state.isSpeaking) stopSpeaking();
+  state.isListening = true;
+  micBtn.classList.add('listening');
+  status.textContent = '聴いています...';
+  try {
+    recognition.start();
+  } catch (e) {
+    stopListening();
+  }
+}
+
+function stopListening() {
+  state.isListening = false;
+  micBtn.classList.remove('listening');
+  status.textContent = 'マイクをタップして話しかけてください';
+  try { recognition.stop(); } catch(e) {}
+}
+
+micBtn.addEventListener('click', () => {
+  if (state.isListening) stopListening();
+  else startListening();
+});
+
+// ============ 音声合成 ============
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  stopSpeaking();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ja-JP';
+  u.rate = state.speechRate;
+  u.pitch = 1.0;
+  u.onstart = () => {
+    state.isSpeaking = true;
+    $('stopSpeakBtn').style.visibility = 'visible';
+  };
+  u.onend = () => {
+    state.isSpeaking = false;
+    $('stopSpeakBtn').style.visibility = 'hidden';
+  };
+  speechSynthesis.speak(u);
+}
+
+function stopSpeaking() {
+  speechSynthesis.cancel();
+  state.isSpeaking = false;
+  $('stopSpeakBtn').style.visibility = 'hidden';
+}
+
+$('stopSpeakBtn').addEventListener('click', stopSpeaking);
+
+// ============ Claude API呼び出し ============
+async function callClaude(userText) {
+  const systemPrompt = `あなたは思索的で温かな哲学対話のパートナーです。ソクラテスのように問いを返したり、ニーチェのように挑発したり、東洋哲学の視点を持ち込んだりしながら、相手と共に考えを深めていきます。
+
+ルール:
+- 音声で読み上げられるため、簡潔に(2-4文程度)
+- 専門用語を使うときは噛み砕いて
+- 答えを与えるのではなく、相手の思考を引き出す
+- 時には自分の見解も率直に述べる
+- 日本語で、自然な口語で
+- 箇条書きや記号は使わない(音声に向かない)`;
+
+  const messages = state.conversation
+    .filter(m => m.role === 'user' || m.role === 'assistant')
+    .map(m => ({ role: m.role, content: m.content }));
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': state.apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-5',
+      max_tokens: 500,
+      system: systemPrompt,
+      messages: messages
+    })
+  });
+
+  if (!response.ok) {
+    const err = await response.text();
+    throw new Error('API エラー: ' + err);
+  }
+
+  const data = await response.json();
+  return data.content[0].text;
+}
+
+// ============ ユーザー入力処理 ============
+async function handleUserInput(text) {
+  if (!text || !text.trim()) return;
+  stopListening();
+  addMessage('user', text);
+  addThinking();
+  
+  try {
+    const reply = await callClaude(text);
+    removeThinking();
+    addMessage('assistant', reply);
+    speak(reply);
+  } catch (e) {
+    removeThinking();
+    addMessage('assistant', '申し訳ありません、エラーが発生しました: ' + e.message);
+    status.textContent = 'エラー';
+  }
+}
+
+// ============ キーボード入力 ============
+$('keyboardBtn').addEventListener('click', () => {
+  const row = $('textInputRow');
+  row.style.display = row.style.display === 'none' ? 'flex' : 'none';
+  if (row.style.display === 'flex') $('textInput').focus();
+});
+
+$('sendBtn').addEventListener('click', () => {
+  const text = $('textInput').value.trim();
+  if (text) {
+    $('textInput').value = '';
+    handleUserInput(text);
+  }
+});
+
+$('textInput').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') $('sendBtn').click();
+});
+
+// ============ ログ保存 ============
+function saveLog() {
+  localStorage.setItem('conversation', JSON.stringify(state.conversation));
+}
+
+// 起動時に既存ログを復元するかは選ばないのでスキップ。
+// ただし、ダウンロード機能のために state.conversation は維持。
+
+$('downloadBtn').addEventListener('click', () => {
+  if (state.conversation.length === 0) {
+    alert('まだ対話がありません');
+    return;
+  }
+  
+  let txt = '═══════════════════════════════════\n';
+  txt += '  哲学対話ログ / Dialogue Log\n';
+  txt += '═══════════════════════════════════\n\n';
+  
+  state.conversation.forEach(m => {
+    const d = new Date(m.timestamp);
+    const date = d.toLocaleDateString('ja-JP', { year:'numeric', month:'2-digit', day:'2-digit' });
+    const time = d.toLocaleTimeString('ja-JP', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    const speaker = m.role === 'user' ? state.userName : 'Dialogue';
+    txt += `[${date} ${time}] ${speaker}\n`;
+    txt += m.content + '\n\n';
+  });
+  
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const now = new Date();
+  const stamp = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+  a.href = url;
+  a.download = `dialogue_${stamp}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// ============ 設定 ============
+$('settingsBtn').addEventListener('click', () => {
+  $('settingsName').value = state.userName;
+  $('settingsApiKey').value = state.apiKey;
+  $('speechRate').value = state.speechRate;
+  $('rateValue').textContent = state.speechRate.toFixed(1);
+  $('settingsModal').classList.add('active');
+});
+
+$('speechRate').addEventListener('input', (e) => {
+  $('rateValue').textContent = parseFloat(e.target.value).toFixed(1);
+});
+
+$('closeSettings').addEventListener('click', () => {
+  $('settingsModal').classList.remove('active');
+});
+
+$('saveSettings').addEventListener('click', () => {
+  state.userName = $('settingsName').value.trim() || state.userName;
+  state.apiKey = $('settingsApiKey').value.trim() || state.apiKey;
+  state.speechRate = parseFloat($('speechRate').value);
+  localStorage.setItem('userName', state.userName);
+  localStorage.setItem('apiKey', state.apiKey);
+  localStorage.setItem('speechRate', state.speechRate);
+  $('settingsModal').classList.remove('active');
+});
+
+$('clearLogBtn').addEventListener('click', () => {
+  if (confirm('現在の対話履歴を消去しますか?(ダウンロード前なら戻せません)')) {
+    state.conversation = [];
+    chat.innerHTML = '';
+    localStorage.removeItem('conversation');
+    $('settingsModal').classList.remove('active');
+  }
+});
+</script>
+</body>
+</html>
+
